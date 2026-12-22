@@ -1,0 +1,35 @@
+name: canciones
+on:
+  workflow_dispatch:
+    inputs:
+      link:
+        description: Link de la playlist
+        required: true
+permissions:
+  contents: write
+jobs:
+  leer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          LINK: ${{ inputs.link }}
+        run: |
+          python3 - <<'FIN'
+          import os, re, json, urllib.request
+          pid = re.search(r'playlist/([A-Za-z0-9]+)', os.environ['LINK']).group(1)
+          req = urllib.request.Request('https://open.spotify.com/embed/playlist/' + pid, headers={'User-Agent': 'Mozilla/5.0'})
+          html = urllib.request.urlopen(req).read().decode()
+          data = json.loads(re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', html, re.S).group(1))
+          items = data['props']['pageProps']['state']['data']['entity']['trackList']
+          tracks = [{'title': t['title'], 'artist': t['subtitle'].split(',')[0], 'ms': t['duration'], 'id': t['uri'].split(':')[2]} for t in items]
+          assert tracks, 'La playlist salio vacia'
+          json.dump({'id': pid, 'tracks': tracks}, open('canciones.json', 'w'))
+          print(len(tracks), 'canciones')
+          FIN
+      - run: |
+          git config user.name bot
+          git config user.email bot@users.noreply.github.com
+          git add canciones.json
+          git diff --cached --quiet || git commit -m canciones
+          git push
