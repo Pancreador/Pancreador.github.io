@@ -36,7 +36,10 @@ $('start').onclick=async()=>{
   tracks=$('manual').value.split('\n').map(s=>s.trim()).filter(Boolean).map(q=>({q}));
   if(!tracks.length){
     if(!id)return say('Pega el link largo de la playlist.');
-    say('Cargando canciones…');$('start').disabled=true;tracks=await list(id);$('start').disabled=false;
+    say('Cargando canciones…');$('start').disabled=true;
+    try{const j=JSON.parse(await get('https://raw.githubusercontent.com/Pancreador/Pancreador.github.io/main/canciones.json?v='+Date.now()));if(j.id===id)tracks=j.tracks}catch(e){}
+    if(!tracks.length)tracks=await list(id);
+    $('start').disabled=false;
   }
   if(!tracks.length){$('alt').style.display='block';return say('No pude leer la playlist. Escribe aquí tus canciones.')}
   bag=[];$('setup').style.display='none';$('game').style.display='block';round();
